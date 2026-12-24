@@ -1,0 +1,25 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Content check</title>
+<h1>Content check</h1><p>Open this after editing content.js. It looks for typing slips, not translation errors.</p><pre id="out"></pre>
+<script src="content.js"></script>
+<script>
+const rows = t => t.trim().split('\n').map(l => l.split(';').map(s => s.trim()));
+const out = [], ids = new Set(), fail = m => out.push('Problem: ' + m); let n = 0;
+for (const L of LESSONS) {
+  for (const r of rows(L.phrases)) {
+    n++; const [j, k, ro, en] = r, jp = j.replace(/[< ]/g, '');
+    if (r.length !== 5) fail(`${L.id}: ${j} has ${r.length} fields, expected 5`);
+    if (j.split(' ').length !== ro.split(' ').length) fail(`${L.id}: ${j} | ${ro}: different number of chunks`);
+    if (/[一-龯]/.test(jp) && !k) fail(`${L.id}: ${j} needs a kana reading`);
+    if (/[一-龯]/.test(k)) fail(`${L.id}: ${k} has kanji in its reading`);
+    if (ids.has(jp)) fail(`${jp} appears twice`); ids.add(jp);
+    if (!en) fail(`${j} has no English`);
+  }
+  for (const r of rows(L.signs)) { n++; if (r.length !== 6) fail(`${L.id}: sign ${r[0]} has ${r.length} fields, expected 6`); }
+  for (const t of L.talks) for (const [line, opts] of t.s)
+    if (line.length !== 3 || opts.length !== 3 || opts.some(o => o.length !== 4)) fail(`${L.id}: conversation line "${line[0]}" is malformed`);
+}
+for (const r of rows(KANA_ROWS)) if (r[1].split(' ').length !== r[2].split(' ').length) fail(`kana row ${r[0]}`);
+for (const s in STROKES) if (STROKES[s].length !== 46) fail(`${s} has ${STROKES[s].length} stroke counts, expected 46`);
+for (const g in WRITE_KANJI) for (const r of rows(WRITE_KANJI[g])) if (r.length !== 4 || !+r[1]) fail(`writing kanji ${r[0]}`);
+document.getElementById('out').textContent = [...out, `${n} phrases and signs checked, ${out.length} problems.`].join('\n');
+</script>
